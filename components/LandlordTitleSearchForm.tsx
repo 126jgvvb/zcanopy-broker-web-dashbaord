@@ -32,13 +32,14 @@ export interface LandlordDetailsPayload {
   };
   search: {
     mzoDistrict: string;
-    tenureType: TenureType;
+    tenureType: TenureType | '';
     location: Record<string, string>;
   };
   meta: {
     submittedAt: string;
     purpose: 'ugnlis-title-search';
   };
+  titleDetailsUnavailable?: boolean;
 }
 
 interface MatchedBroker {
@@ -177,6 +178,7 @@ function SectionCard({
   collapsible = false,
   open = true,
   onToggle,
+  dimmed = false,
 }: {
   step: number;
   title: string;
@@ -186,6 +188,7 @@ function SectionCard({
   collapsible?: boolean;
   open?: boolean;
   onToggle?: () => void;
+  dimmed?: boolean;
 }) {
   const header = (
     <div className="flex items-start gap-3">
@@ -207,7 +210,12 @@ function SectionCard({
   );
 
   return (
-    <section className="rounded-2xl border border-[var(--zcanopy-border)] bg-[var(--zcanopy-surface)] p-4 shadow-[var(--zcanopy-shadow)] sm:p-6">
+    <section
+      aria-disabled={dimmed || undefined}
+      className={`rounded-2xl border border-[var(--zcanopy-border)] bg-[var(--zcanopy-surface)] p-4 shadow-[var(--zcanopy-shadow)] transition-opacity sm:p-6 ${
+        dimmed ? 'pointer-events-none opacity-40 grayscale-[0.3] select-none' : ''
+      }`}
+    >
       {collapsible ? (
         <button
           type="button"
@@ -258,6 +266,9 @@ export default function LandlordTitleSearchForm({
   const [leaseExpiryDate, setLeaseExpiryDate] = useState('');
   const [subCountyVillage, setSubCountyVillage] = useState('');
   const [ccoRefNumber, setCcoRefNumber] = useState('');
+
+  /* Broker can skip Section 2/3 when title particulars are not available now. */
+  const [titleDetailsUnavailable, setTitleDetailsUnavailable] = useState(false);
 
   /* Form state */
   const [errors, setErrors] = useState<FormErrors>({});
@@ -350,19 +361,21 @@ export default function LandlordTitleSearchForm({
     if (!phoneNumber) next.phoneNumber = 'Phone number is required.';
     else if (!UG_PHONE_PATTERN.test(phoneNumber)) next.phoneNumber = 'Use Ugandan format +2567XXXXXXXX / +2567XX XXX XXX.';
 
-    if (!mzoDistrict) next.mzoDistrict = 'Select the MZO / District where the title was issued.';
+    if (!titleDetailsUnavailable) {
+      if (!mzoDistrict) next.mzoDistrict = 'Select the MZO / District where the title was issued.';
 
-    if (tenureType === 'mailo') {
-      if (!sanitizeText(countyDivision)) next.countyDivision = 'County / Division is required for Mailo titles.';
-    } else if (tenureType === 'freehold') {
-      if (!sanitizeText(volumeNumber)) next.volumeNumber = 'Volume number is required for Freehold titles.';
-      if (!folioNumber) next.folioNumber = 'Folio number is required for Freehold titles.';
-    } else if (tenureType === 'leasehold') {
-      if (!sanitizeText(volumeNumber)) next.volumeNumber = 'Volume number is required for Leasehold titles.';
-      if (!folioNumber) next.folioNumber = 'Folio number is required for Leasehold titles.';
-    } else if (tenureType === 'customary') {
-      if (!sanitizeText(subCountyVillage)) next.subCountyVillage = 'Sub-County & Village is required for CCOs.';
-      if (!sanitizeText(ccoRefNumber)) next.ccoRefNumber = 'CCO reference number is required.';
+      if (tenureType === 'mailo') {
+        if (!sanitizeText(countyDivision)) next.countyDivision = 'County / Division is required for Mailo titles.';
+      } else if (tenureType === 'freehold') {
+        if (!sanitizeText(volumeNumber)) next.volumeNumber = 'Volume number is required for Freehold titles.';
+        if (!folioNumber) next.folioNumber = 'Folio number is required for Freehold titles.';
+      } else if (tenureType === 'leasehold') {
+        if (!sanitizeText(volumeNumber)) next.volumeNumber = 'Volume number is required for Leasehold titles.';
+        if (!folioNumber) next.folioNumber = 'Folio number is required for Leasehold titles.';
+      } else if (tenureType === 'customary') {
+        if (!sanitizeText(subCountyVillage)) next.subCountyVillage = 'Sub-County & Village is required for CCOs.';
+        if (!sanitizeText(ccoRefNumber)) next.ccoRefNumber = 'CCO reference number is required.';
+      }
     }
 
     setErrors(next);
@@ -373,24 +386,26 @@ export default function LandlordTitleSearchForm({
 
   const buildPayload = (): LandlordDetailsPayload => {
     const location: Record<string, string> = {};
-    if (tenureType === 'mailo') {
-      location.countyDivision = sanitizeText(countyDivision);
-      if (sanitizeNumeric(blockNumber)) location.blockNumber = sanitizeNumeric(blockNumber);
-      if (sanitizeNumeric(plotNumber)) location.plotNumber = sanitizeNumeric(plotNumber);
-    } else if (tenureType === 'freehold') {
-      location.volumeNumber = sanitizeText(volumeNumber).toUpperCase();
-      location.folioNumber = sanitizeNumeric(folioNumber);
-      if (sanitizeNumeric(blockNumber)) location.blockNumber = sanitizeNumeric(blockNumber);
-      if (sanitizeNumeric(plotNumber)) location.plotNumber = sanitizeNumeric(plotNumber);
-    } else if (tenureType === 'leasehold') {
-      location.volumeNumber = sanitizeText(volumeNumber).toUpperCase();
-      location.folioNumber = sanitizeNumeric(folioNumber);
-      if (leaseExpiryDate) location.leaseExpiryDate = leaseExpiryDate;
-      if (sanitizeNumeric(blockNumber)) location.blockNumber = sanitizeNumeric(blockNumber);
-      if (sanitizeNumeric(plotNumber)) location.plotNumber = sanitizeNumeric(plotNumber);
-    } else {
-      location.subCountyVillage = sanitizeText(subCountyVillage);
-      location.ccoRefNumber = sanitizeText(ccoRefNumber).toUpperCase();
+    if (!titleDetailsUnavailable) {
+      if (tenureType === 'mailo') {
+        location.countyDivision = sanitizeText(countyDivision);
+        if (sanitizeNumeric(blockNumber)) location.blockNumber = sanitizeNumeric(blockNumber);
+        if (sanitizeNumeric(plotNumber)) location.plotNumber = sanitizeNumeric(plotNumber);
+      } else if (tenureType === 'freehold') {
+        location.volumeNumber = sanitizeText(volumeNumber).toUpperCase();
+        location.folioNumber = sanitizeNumeric(folioNumber);
+        if (sanitizeNumeric(blockNumber)) location.blockNumber = sanitizeNumeric(blockNumber);
+        if (sanitizeNumeric(plotNumber)) location.plotNumber = sanitizeNumeric(plotNumber);
+      } else if (tenureType === 'leasehold') {
+        location.volumeNumber = sanitizeText(volumeNumber).toUpperCase();
+        location.folioNumber = sanitizeNumeric(folioNumber);
+        if (leaseExpiryDate) location.leaseExpiryDate = leaseExpiryDate;
+        if (sanitizeNumeric(blockNumber)) location.blockNumber = sanitizeNumeric(blockNumber);
+        if (sanitizeNumeric(plotNumber)) location.plotNumber = sanitizeNumeric(plotNumber);
+      } else {
+        location.subCountyVillage = sanitizeText(subCountyVillage);
+        location.ccoRefNumber = sanitizeText(ccoRefNumber).toUpperCase();
+      }
     }
 
     return {
@@ -400,14 +415,15 @@ export default function LandlordTitleSearchForm({
         phoneNumber,
       },
       search: {
-        mzoDistrict,
-        tenureType,
+        mzoDistrict: titleDetailsUnavailable ? '' : mzoDistrict,
+        tenureType: titleDetailsUnavailable ? '' : tenureType,
         location,
       },
       meta: {
         submittedAt: new Date().toISOString(),
         purpose: 'ugnlis-title-search',
       },
+      titleDetailsUnavailable,
     };
   };
 
@@ -1108,6 +1124,7 @@ export default function LandlordTitleSearchForm({
             collapsible={sectionsCollapsible}
             open={openSections[2]}
             onToggle={() => toggleSection(2)}
+            dimmed={titleDetailsUnavailable}
           >
             <div className="space-y-5">
               <div>
@@ -1174,6 +1191,7 @@ export default function LandlordTitleSearchForm({
             collapsible={sectionsCollapsible}
             open={openSections[3]}
             onToggle={() => toggleSection(3)}
+            dimmed={titleDetailsUnavailable}
           >
             <div className="space-y-4">
               {isMailo && (
@@ -1334,39 +1352,74 @@ export default function LandlordTitleSearchForm({
             </div>
           </SectionCard>
 
-          {showBlock && (!blockNumber.trim() || !plotNumber.trim()) && (
-            <div
-              role="note"
-              className="rounded-2xl border border-amber-300 bg-amber-50 p-4 shadow-sm sm:p-5"
-            >
-              <div className="flex items-start gap-3">
-                <span
-                  className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700"
-                  aria-hidden
-                >
-                  <ShieldAlert className="h-5 w-5" />
-                </span>
+          <div
+            role="note"
+            className={`rounded-2xl border p-4 shadow-sm transition-colors sm:p-5 ${
+              titleDetailsUnavailable
+                ? 'border-amber-400 bg-amber-100/70'
+                : 'border-amber-300 bg-amber-50'
+            }`}
+          >
+            <div className="flex items-start gap-3">
+              <span
+                className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700"
+                aria-hidden
+              >
+                <ShieldAlert className="h-5 w-5" />
+              </span>
+              <div className="min-w-0 flex-1 space-y-3">
                 <div className="space-y-2">
-                  <p className="text-sm font-semibold text-amber-900">
-                    Can&apos;t get these details for now?
+                  <p className="text-sm font-semibold text-amber-900">Can&apos;t get these details for now?</p>
+                  <p className="text-sm leading-relaxed text-amber-800">
+                    If you don&apos;t have the Ministry/Tenure or property location title details right now, you can
+                    still submit the landlord&apos;s identity. Every withdrawal requires an OTP sent to the
+                    landlord&apos;s registered phone number, so a payout cannot be authorised without the landlord.
                   </p>
                   <p className="text-sm leading-relaxed text-amber-800">
-                    You can still submit without the block or plot number. Every withdrawal requires an OTP sent to
-                    the landlord&apos;s registered phone number, so a payout cannot be authorised without the
-                    landlord.
-                  </p>
-                  <p className="text-sm leading-relaxed text-amber-800">
-                    Submissions without title numbers are flagged for review, and any suspicious activity or reports
+                    Submissions without title details are flagged for review, and any suspicious activity or reports
                     will be tracked and investigated as fraud.
                   </p>
-                  <p className="text-xs font-semibold text-amber-900">
-                    You may proceed with the submission &mdash; the missing particulars will be recorded for admin
-                    review.
-                  </p>
                 </div>
+
+                <label
+                  htmlFor="title-details-unavailable"
+                  className="flex cursor-pointer items-start gap-3 rounded-xl border border-amber-300 bg-white/70 px-3 py-3 text-sm text-amber-950"
+                >
+                  <input
+                    id="title-details-unavailable"
+                    type="checkbox"
+                    checked={titleDetailsUnavailable}
+                    onChange={(e) => {
+                      const checked = e.target.checked;
+                      setTitleDetailsUnavailable(checked);
+                      if (checked) {
+                        setErrors((prev) => {
+                          const next = { ...prev };
+                          delete next.mzoDistrict;
+                          delete next.countyDivision;
+                          delete next.blockNumber;
+                          delete next.plotNumber;
+                          delete next.volumeNumber;
+                          delete next.folioNumber;
+                          delete next.subCountyVillage;
+                          delete next.ccoRefNumber;
+                          return next;
+                        });
+                      }
+                    }}
+                    className="mt-0.5 h-4 w-4 shrink-0 rounded border-amber-400 text-amber-600 focus:ring-amber-500"
+                  />
+                  <span>
+                    <span className="font-semibold">I don&apos;t have these title details right now.</span>
+                    <span className="mt-0.5 block text-xs leading-relaxed text-amber-800">
+                      Tick this to put Section 2 and Section 3 out of consideration and proceed with the landlord&apos;s
+                      identity only. The missing particulars will be recorded for admin review.
+                    </span>
+                  </span>
+                </label>
               </div>
             </div>
-          )}
+          </div>
 
           {submitError && (
             <div role="alert" className="rounded-xl bg-red-50 p-3">
