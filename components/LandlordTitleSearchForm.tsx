@@ -1279,16 +1279,6 @@ export default function LandlordTitleSearchForm({
                       <ErrorText>{errors.plotNumber}</ErrorText>
                     </div>
                   </div>
-
-                  <div className="flex items-start gap-3 rounded-xl border border-[var(--zcanopy-accent-gold)]/40 bg-[var(--zcanopy-accent-gold)]/10 p-3">
-                    <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-[var(--zcanopy-primary)]" />
-                    <p className="text-xs leading-relaxed text-[var(--zcanopy-card-brown)]">
-                      <strong>Can&apos;t find the block or plot number? You can still submit.</strong> Every
-                      withdrawal requires an OTP sent to the landlord&apos;s registered phone number, so a payout
-                      cannot be authorised without the landlord. Submissions without title numbers are flagged
-                      for review, and any suspicious activity or report is tracked and investigated as fraud.
-                    </p>
-                  </div>
                 </div>
               )}
 
@@ -1343,6 +1333,40 @@ export default function LandlordTitleSearchForm({
               )}
             </div>
           </SectionCard>
+
+          {showBlock && (!blockNumber.trim() || !plotNumber.trim()) && (
+            <div
+              role="note"
+              className="rounded-2xl border border-amber-300 bg-amber-50 p-4 shadow-sm sm:p-5"
+            >
+              <div className="flex items-start gap-3">
+                <span
+                  className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700"
+                  aria-hidden
+                >
+                  <ShieldAlert className="h-5 w-5" />
+                </span>
+                <div className="space-y-2">
+                  <p className="text-sm font-semibold text-amber-900">
+                    Can&apos;t get these details for now?
+                  </p>
+                  <p className="text-sm leading-relaxed text-amber-800">
+                    You can still submit without the block or plot number. Every withdrawal requires an OTP sent to
+                    the landlord&apos;s registered phone number, so a payout cannot be authorised without the
+                    landlord.
+                  </p>
+                  <p className="text-sm leading-relaxed text-amber-800">
+                    Submissions without title numbers are flagged for review, and any suspicious activity or reports
+                    will be tracked and investigated as fraud.
+                  </p>
+                  <p className="text-xs font-semibold text-amber-900">
+                    You may proceed with the submission &mdash; the missing particulars will be recorded for admin
+                    review.
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
 
           {submitError && (
             <div role="alert" className="rounded-xl bg-red-50 p-3">
