@@ -423,3 +423,80 @@ html.dark .zc-plan-hero {
 .scrollbar-hide::-webkit-scrollbar {
   display: none;
 }
+
+/* ------------------------------------------------------------------ */
+/* Upload indicator                                                    */
+/* ------------------------------------------------------------------ */
+
+/* Indeterminate sweep for uploads: the bar never promises a position, so it
+   cannot look "stuck at 100%" while the server finishes re-encoding. */
+@keyframes zcUploadSweep {
+  0% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(320%);
+  }
+}
+
+.zc-upload-track {
+  position: relative;
+  overflow: hidden;
+}
+
+.zc-upload-sweep {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 45%;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--zcanopy-primary) 50%,
+    transparent 100%
+  );
+  animation: zcUploadSweep 1.5s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+@keyframes zcUploadHalo {
+  0%,
+  100% {
+    opacity: 0.3;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 0.9;
+    transform: scale(1.05);
+  }
+}
+
+.zc-upload-halo {
+  animation: zcUploadHalo 1.8s ease-in-out infinite;
+}
+
+@keyframes zcUploadFloat {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-2px);
+  }
+}
+
+.zc-upload-float {
+  animation: zcUploadFloat 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zc-upload-sweep {
+    animation: none;
+    left: 27.5%;
+  }
+
+  .zc-upload-halo,
+  .zc-upload-float {
+    animation: none;
+  }
+}

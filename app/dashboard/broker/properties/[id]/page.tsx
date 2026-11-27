@@ -8,6 +8,7 @@ import { webApi, uploadToSpaces } from '@/lib/api';
 
 import { toCdnUrl } from '@/lib/mediaUrl';
 import { LoadingState, ErrorState, Panel } from '@/components/ui';
+import UploadingIndicator from '@/components/UploadingIndicator';
 import dynamic from 'next/dynamic';
 
 // The map is only shown for booked properties, so it is loaded on demand.
@@ -526,10 +527,7 @@ export default function BrokerPropertyDetailPage() {
         <div className="space-y-6">
           <Panel title={`Photos (${photos.length}/${tier.limits.maxPhotosPerProperty})`}>
             {photoUploading ? (
-              <div className="py-12 text-center">
-                <div className="mx-auto mb-3 h-10 w-10 animate-spin rounded-full border-4 border-[var(--zcanopy-primary)] border-t-transparent"></div>
-                <p className="text-sm text-gray-600">Uploading photos...</p>
-              </div>
+              <UploadingIndicator title="Uploading your photos" />
             ) : photos.length > 0 ? (
               <div>
                 {/* The frame is the positioning context for the picture, so the
@@ -620,29 +618,11 @@ export default function BrokerPropertyDetailPage() {
 
           <Panel title={`Videos (${videos.length}/${tier.limits.maxVideosPerProperty})`}>
             {videoUploading ? (
-              <div className="rounded-xl border border-[var(--zcanopy-border)] bg-[var(--zcanopy-table-head)] p-4 sm:p-6">
-                <div className="flex items-center justify-between gap-3">
-                  <span className="text-sm font-medium text-[var(--zcanopy-card-brown)]">
-                    {videoProgress >= 100 ? 'Finalising video…' : `Uploading video… ${videoProgress}%`}
-                  </span>
-                  <span className="font-mono text-xs text-gray-500">{Math.min(videoProgress, 100)}%</span>
-                </div>
-                <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-gray-200">
-                  <div
-                    className="h-full rounded-full bg-[var(--zcanopy-primary)] transition-[width] duration-200 ease-out"
-                    style={{ width: `${Math.min(videoProgress, 100)}%` }}
-                    role="progressbar"
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                    aria-valuenow={Math.min(videoProgress, 100)}
-                    aria-label="Video upload progress"
-                  />
-                </div>
-                <p className="mt-2 text-xs leading-relaxed text-[var(--zcanopy-muted)]">
-                  Video uploads are slow on the web, especially on mobile data. For faster and more reliable
-                  uploads, use the ZCanopy mobile app — you can record and publish a listing directly from it.
-                </p>
-              </div>
+              <UploadingIndicator
+                processing={videoProgress >= 100}
+                title={videoProgress >= 100 ? 'Optimising your video' : 'Uploading your video'}
+                hint="Video uploads are slow on the web, especially on mobile data. For faster and more reliable uploads, use the ZCanopy mobile app — you can record and publish a listing directly from it."
+              />
             ) : videos.length > 0 ? (
               <div className="space-y-4">
                 {videos.map((video, idx) => (

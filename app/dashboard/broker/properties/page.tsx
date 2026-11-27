@@ -8,6 +8,7 @@ import { webApi, uploadToSpaces } from '@/lib/api';
 
 import { toCdnUrl } from '@/lib/mediaUrl';
 import { LoadingState, ErrorState, Panel } from '@/components/ui';
+import UploadingIndicator from '@/components/UploadingIndicator';
 import { AlertTriangle, X } from 'lucide-react';
 import { COLORS } from '@/lib/theme';
 import { useBrokerProperties, useBrokerSubscriptionDetails, revalidateProperties } from '@/lib/swr';
@@ -867,10 +868,7 @@ export default function BrokerPropertiesPage() {
                 className="block w-full text-sm text-gray-500 file:mr-4 file:rounded-xl file:border-0 file:bg-[var(--zcanopy-primary)] file:px-4 file:py-2 file:text-sm file:font-semibold file:text-white hover:file:bg-[var(--zcanopy-primary-alt)] disabled:opacity-50"
               />
               {photoUploading && (
-                <div className="mt-3 flex flex-col items-center justify-center gap-2 rounded-xl border border-[var(--zcanopy-border)] bg-[var(--zcanopy-table-head)] py-8">
-                  <div className="h-8 w-8 animate-spin rounded-full border-4 border-[var(--zcanopy-primary)] border-t-transparent"></div>
-                  <span className="text-sm text-gray-600">Uploading photos...</span>
-                </div>
+                <UploadingIndicator className="mt-3" title="Uploading your photos" />
               )}
               {photos.length > 0 && (
                 <div className="mt-3 flex gap-2 overflow-x-auto rounded-xl border border-[var(--zcanopy-border)] bg-[var(--zcanopy-table-head)] p-2">
@@ -900,29 +898,12 @@ export default function BrokerPropertiesPage() {
                 className="block w-full text-sm text-gray-500 file:mr-4 file:rounded-xl file:border-0 file:bg-[var(--zcanopy-primary)] file:px-4 file:py-2 file:text-sm file:font-semibold file:text-white hover:file:bg-[var(--zcanopy-primary-alt)] disabled:opacity-50"
               />
               {videoUploading && (
-                <div className="mt-3 rounded-xl border border-[var(--zcanopy-border)] bg-[var(--zcanopy-table-head)] p-4">
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="text-sm font-medium text-[var(--zcanopy-card-brown)]">
-                      {videoProgress >= 100 ? 'Finalising video…' : `Uploading video… ${videoProgress}%`}
-                    </span>
-                    <span className="font-mono text-xs text-gray-500">{Math.min(videoProgress, 100)}%</span>
-                  </div>
-                  <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-gray-200">
-                    <div
-                      className="h-full rounded-full bg-[var(--zcanopy-primary)] transition-[width] duration-200 ease-out"
-                      style={{ width: `${Math.min(videoProgress, 100)}%` }}
-                      role="progressbar"
-                      aria-valuemin={0}
-                      aria-valuemax={100}
-                      aria-valuenow={Math.min(videoProgress, 100)}
-                      aria-label="Video upload progress"
-                    />
-                  </div>
-                  <p className="mt-2 text-xs leading-relaxed text-[var(--zcanopy-muted)]">
-                    Video uploads are slow on the web, especially on mobile data. For faster and more reliable
-                    uploads, use the ZCanopy mobile app — you can record and publish a listing directly from it.
-                  </p>
-                </div>
+                <UploadingIndicator
+                  className="mt-3"
+                  processing={videoProgress >= 100}
+                  title={videoProgress >= 100 ? 'Optimising your video' : 'Uploading your video'}
+                  hint="Video uploads are slow on the web, especially on mobile data. For faster and more reliable uploads, use the ZCanopy mobile app — you can record and publish a listing directly from it."
+                />
               )}
               {video && (
                 <div className="mt-3 flex items-center gap-3 rounded-xl border border-[var(--zcanopy-border)] bg-[var(--zcanopy-table-head)] p-3">
