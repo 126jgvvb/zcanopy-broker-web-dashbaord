@@ -404,8 +404,9 @@ export default function BrokerWalletPage() {
               <KeyRound className="mt-0.5 h-4 w-4 shrink-0 text-blue-500" />
               <div className="space-y-2">
                 <p className="text-sm text-blue-700">
-                  Every withdrawal requires an OTP sent to the landlord (phone number or email on file). Request the
-                  code, obtain it from the landlord, then complete the withdrawal.
+                  Every withdrawal requires an OTP sent to the landlord&apos;s registered phone number. Request the
+                  code, obtain it from the landlord, then complete the withdrawal. Suspicious activity and reports
+                  are tracked and investigated as fraud.
                 </p>
                 {requiresLandlordChoice ? (
                   <select

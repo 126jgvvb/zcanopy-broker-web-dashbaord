@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   ShieldCheck,
+  ShieldAlert,
   UserRound,
   Landmark,
   MapPin,
@@ -353,8 +354,6 @@ export default function LandlordTitleSearchForm({
 
     if (tenureType === 'mailo') {
       if (!sanitizeText(countyDivision)) next.countyDivision = 'County / Division is required for Mailo titles.';
-      if (!blockNumber) next.blockNumber = 'Block number is required for Mailo titles.';
-      if (!plotNumber) next.plotNumber = 'Plot number is required for Mailo titles.';
     } else if (tenureType === 'freehold') {
       if (!sanitizeText(volumeNumber)) next.volumeNumber = 'Volume number is required for Freehold titles.';
       if (!folioNumber) next.folioNumber = 'Folio number is required for Freehold titles.';
@@ -376,8 +375,8 @@ export default function LandlordTitleSearchForm({
     const location: Record<string, string> = {};
     if (tenureType === 'mailo') {
       location.countyDivision = sanitizeText(countyDivision);
-      location.blockNumber = sanitizeNumeric(blockNumber);
-      location.plotNumber = sanitizeNumeric(plotNumber);
+      if (sanitizeNumeric(blockNumber)) location.blockNumber = sanitizeNumeric(blockNumber);
+      if (sanitizeNumeric(plotNumber)) location.plotNumber = sanitizeNumeric(plotNumber);
     } else if (tenureType === 'freehold') {
       location.volumeNumber = sanitizeText(volumeNumber).toUpperCase();
       location.folioNumber = sanitizeNumeric(folioNumber);
@@ -662,9 +661,13 @@ export default function LandlordTitleSearchForm({
   const isLeasehold = tenureType === 'leasehold';
   const isCustomary = tenureType === 'customary';
   const showBlock = isMailo || isFreehold || isLeasehold;
-  const blockRequired = isMailo;
+  // Block and plot numbers are optional for every tenure type: a broker who
+  // cannot access the deed must still be able to start verification. The
+  // withdrawal OTP to the landlord's registered phone is what protects the
+  // payout, so missing title numbers are a risk signal, not a hard blocker.
+  const blockRequired = false;
   const showPlot = isMailo || isFreehold || isLeasehold;
-  const plotRequired = isMailo;
+  const plotRequired = false;
 
   const showVolumeFolio = isFreehold || isLeasehold;
 
@@ -1236,41 +1239,55 @@ export default function LandlordTitleSearchForm({
               )}
 
               {showBlock && (
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <div>
-                    <FieldLabel htmlFor="landlord-block" required={blockRequired}>
-                      Block Number
-                    </FieldLabel>
-                    <input
-                      id="landlord-block"
-                      type="text"
-                      inputMode="numeric"
-                      placeholder={isMailo ? 'e.g. 216' : 'e.g. 216 (optional)'}
-                      value={blockNumber}
-                      onChange={(e) => setBlockNumber(sanitizeNumeric(e.target.value))}
-                      className={`${inputClass} ${errors.blockNumber ? errorClass : ''}`}
-                      aria-invalid={!!errors.blockNumber}
-                    />
-                    <p className="mt-1 text-xs text-[var(--zcanopy-muted)]">
-                      Numeric only — typing “Block 216” is cleaned to “216”.
-                    </p>
-                    <ErrorText>{errors.blockNumber}</ErrorText>
+                <div className="space-y-3">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                      <FieldLabel htmlFor="landlord-block" required={blockRequired}>
+                        Block Number{' '}
+                        <span className="text-xs font-normal text-[var(--zcanopy-muted)]">(optional)</span>
+                      </FieldLabel>
+                      <input
+                        id="landlord-block"
+                        type="text"
+                        inputMode="numeric"
+                        placeholder="e.g. 216"
+                        value={blockNumber}
+                        onChange={(e) => setBlockNumber(sanitizeNumeric(e.target.value))}
+                        className={`${inputClass} ${errors.blockNumber ? errorClass : ''}`}
+                        aria-invalid={!!errors.blockNumber}
+                      />
+                      <p className="mt-1 text-xs text-[var(--zcanopy-muted)]">
+                        Numeric only — typing “Block 216” is cleaned to “216”.
+                      </p>
+                      <ErrorText>{errors.blockNumber}</ErrorText>
+                    </div>
+                    <div>
+                      <FieldLabel htmlFor="landlord-plot" required={plotRequired}>
+                        Plot Number{' '}
+                        <span className="text-xs font-normal text-[var(--zcanopy-muted)]">(optional)</span>
+                      </FieldLabel>
+                      <input
+                        id="landlord-plot"
+                        type="text"
+                        inputMode="numeric"
+                        placeholder="e.g. 1408"
+                        value={plotNumber}
+                        onChange={(e) => setPlotNumber(sanitizeNumeric(e.target.value))}
+                        className={`${inputClass} ${errors.plotNumber ? errorClass : ''}`}
+                        aria-invalid={!!errors.plotNumber}
+                      />
+                      <ErrorText>{errors.plotNumber}</ErrorText>
+                    </div>
                   </div>
-                  <div>
-                    <FieldLabel htmlFor="landlord-plot" required={plotRequired}>
-                      Plot Number
-                    </FieldLabel>
-                    <input
-                      id="landlord-plot"
-                      type="text"
-                      inputMode="numeric"
-                      placeholder={isMailo ? 'e.g. 1408' : 'e.g. 1408 (optional)'}
-                      value={plotNumber}
-                      onChange={(e) => setPlotNumber(sanitizeNumeric(e.target.value))}
-                      className={`${inputClass} ${errors.plotNumber ? errorClass : ''}`}
-                      aria-invalid={!!errors.plotNumber}
-                    />
-                    <ErrorText>{errors.plotNumber}</ErrorText>
+
+                  <div className="flex items-start gap-3 rounded-xl border border-[var(--zcanopy-accent-gold)]/40 bg-[var(--zcanopy-accent-gold)]/10 p-3">
+                    <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-[var(--zcanopy-primary)]" />
+                    <p className="text-xs leading-relaxed text-[var(--zcanopy-card-brown)]">
+                      <strong>Can&apos;t find the block or plot number? You can still submit.</strong> Every
+                      withdrawal requires an OTP sent to the landlord&apos;s registered phone number, so a payout
+                      cannot be authorised without the landlord. Submissions without title numbers are flagged
+                      for review, and any suspicious activity or report is tracked and investigated as fraud.
+                    </p>
                   </div>
                 </div>
               )}
