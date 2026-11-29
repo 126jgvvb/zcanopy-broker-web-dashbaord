@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from 'react';
 import Script from "next/script";
 import { useRouter } from 'next/navigation';
 import { webApi, authErrorMessage } from '@/lib/api';
+import { saveBrokerSession } from '@/lib/session';
 import { Eye, EyeOff } from 'lucide-react';
 
 export default function LoginPage() {
@@ -57,9 +58,7 @@ export default function LoginPage() {
             setError((data as any)?.message || 'Google sign-in failed. Please try again.');
             return;
           }
-          localStorage.setItem('zcanopy_token', token);
-          localStorage.setItem('zcanopy_role', 'broker');
-          localStorage.setItem('zcanopy_user', JSON.stringify(data));
+          saveBrokerSession(data as Record<string, unknown>);
           router.push('/dashboard');
         } catch (err) {
           setError(err instanceof Error ? err.message : 'Google sign-in failed. Please try again.');
@@ -91,9 +90,7 @@ export default function LoginPage() {
         return;
       }
 
-      localStorage.setItem('zcanopy_token', token);
-      localStorage.setItem('zcanopy_role', 'broker');
-      localStorage.setItem('zcanopy_user', JSON.stringify(result));
+      saveBrokerSession(result as Record<string, unknown>);
 
       router.push('/dashboard');
     } catch (err) {
@@ -235,6 +232,12 @@ export default function LoginPage() {
           </div>
 
           {error && <p className="text-sm text-red-600">{error}</p>}
+          {error && (
+            <p className="text-xs leading-relaxed text-[var(--zcanopy-muted)]">
+              Upgraded from a customer account? Use Google sign-in with the same email, or open the
+              broker dashboard from your customer portal — no broker password was created at upgrade.
+            </p>
+          )}
 
           <div className="flex items-center justify-between">
             <button
@@ -263,6 +266,10 @@ export default function LoginPage() {
 
         <div ref={googleButtonRef} className="mt-3 flex justify-center" />
         {googleLoading && <p className="text-center text-sm text-gray-500">Signing in with Google...</p>}
+        <p className="mt-3 text-center text-xs leading-relaxed text-[var(--zcanopy-muted)]">
+          Upgraded from a ZCanopy customer account? Sign in with Google using the email you used on
+          ZCanopy and we will connect your broker account automatically.
+        </p>
 
         {forgotPasswordMode && (
           <div className="mt-4 rounded-xl border border-[var(--zcanopy-border)] bg-[var(--zcanopy-surface)] p-4">

@@ -431,6 +431,13 @@ export const webApi = {
       { method: 'POST', body: { email, password, deviceId: 'web-dashboard' } },
     ),
 
+  /** Exchange the short-lived token from a customer upgrade for a broker session. */
+  brokerHandoff: (handoffToken: string) =>
+    apiFetch<{ id: string; username: string; email: string; role: string; brokerCode: string; customerId?: string; token: string }>(
+      '/web/auth/broker/handoff',
+      { method: 'POST', body: { handoffToken, deviceId: 'web-dashboard' } },
+    ),
+
   sendForgotPasswordOtp: (email: string) =>
     apiFetch<{ success: boolean; message: string }>('/auth/forgot-password/otp/send', { method: 'POST', body: { email }, skipSessionHeader: true}),
 

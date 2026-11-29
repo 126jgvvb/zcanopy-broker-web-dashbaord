@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { webApi } from '@/lib/api';
 import { Eye, EyeOff } from 'lucide-react';
 import { authErrorMessage } from '@/lib/api';
+import { saveBrokerSession } from '@/lib/session';
 import { trackEvent, AnalyticsEvents } from '@/lib/analytics';
 
 export default function SignUpPage() {
@@ -255,9 +256,7 @@ export default function SignUpPage() {
         setupPassword,
       );
       
-      localStorage.setItem('zcanopy_token', (loginData as any).token);
-      localStorage.setItem('zcanopy_role', 'broker');
-      localStorage.setItem('zcanopy_user', JSON.stringify(loginData));
+      saveBrokerSession(loginData as Record<string, unknown>);
       router.push('/dashboard');
     } catch {
       setError('Network error. Please try again.');
